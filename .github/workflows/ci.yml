@@ -1,0 +1,36 @@
+name: Rails CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_USER: ledger
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: society_ledger_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ledger -d society_ledger_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: ledger
+      PGPASSWORD: ci-only-password
+      RAILS_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Run models, requests and acceptance scenarios
+        run: bundle exec ruby bin/check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: combined-line-coverage
+          path: coverage/combined/

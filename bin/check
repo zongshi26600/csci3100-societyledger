@@ -1,0 +1,24 @@
+#!/usr/bin/env ruby
+# Keep each suite's coverage isolated, then merge and enforce the project target.
+ENV["RAILS_ENV"] = "test"
+ENV["COVERAGE"] = "1"
+
+def run!(*args)
+  system(RbConfig.ruby, *args) || exit($?.exitstatus || 1)
+end
+
+run!("bin/rails", "db:create", "db:migrate")
+ENV["COVERAGE_SUITE"] = "RSpec"
+run!("-S", "rspec")
+ENV["COVERAGE_SUITE"] = "Cucumber"
+run!("-S", "cucumber", "--publish-quiet", "--format", "progress")
+require "simplecov"
+root = File.expand_path("..", __dir__)
+files = %w[RSpec Cucumber].map { |suite| File.join(root, "coverage", suite, ".resultset.json") }
+SimpleCov.collate(files, ignore_timeout: true) do
+  coverage_dir "coverage/combined"
+  minimum_coverage 80
+  formatter SimpleCov::Formatter::HTMLFormatter
+end
+result = SimpleCov.result
+puts format("Combined app line coverage: %.2f%% (%d/%d lines)", result.covered_percent, result.covered_lines, result.total_lines)

@@ -36,6 +36,7 @@ class Claim < ApplicationRecord
     society.with_lock do
       lock!
       require_state!("submitted")
+      raise RuleError, "This claim exceeds the available budget." if amount_cents > society.balance_cents
       society.update!(balance_cents: society.balance_cents - amount_cents)
       create_budget_entry!(amount_cents: amount_cents)
       update!(status: "approved", reviewer: actor)

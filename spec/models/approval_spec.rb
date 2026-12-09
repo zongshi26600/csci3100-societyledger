@@ -8,6 +8,6 @@ RSpec.describe "Expense approval" do
     expect { claim.approve!(officer) }.to raise_error(Claim::RuleError, /exceeds/)
     expect(claim.reload.status).to eq("submitted")
     expect(society.reload.balance_cents).to eq(10_000)
-    expect(BudgetEntry.count).to eq(0)
+    expect(claim.budget_entry).to be_nil
   end
 end
