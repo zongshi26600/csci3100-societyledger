@@ -4,7 +4,7 @@ CSCI3100 Fall 2026 · Option C, student society expense claims · Solo project b
 
 A member files an expense with a fictional receipt. A society officer can approve it against the available budget or return it with a reason. A returned claim goes through an explicit revision and resubmission step. All amounts are simulated Hong Kong dollars. Use the supplied demonstration accounts and fictional data only.
 
-[Watch or download the narrated demonstration](docs/SocietyLedger-demo.mp4) · [CI for the grading snapshot](https://github.com/zongshi26600/csci3100-societyledger/actions/workflows/ci.yml?query=branch%3Agrading-v1+event%3Apush)
+[Open SocietyLedger](https://societyledger-csci3100.onrender.com) · [Watch or download the narrated demonstration](docs/SocietyLedger-demo.mp4) · [CI for the grading snapshot](https://github.com/zongshi26600/csci3100-societyledger/actions/workflows/ci.yml?query=branch%3Agrading-v1+event%3Apush)
 
 ## Try the workflow
 
@@ -79,7 +79,7 @@ Open `coverage/combined/index.html` for the local line report. GitHub Actions ru
 
 ## Cloud deployment
 
-Cloud publication is pending. The production configuration has been smoke-tested locally with an independent PostgreSQL database, an HTTPS request to the sign-in page and a successful `/up` health check.
+The course demo uses a free Render web service and a separate PostgreSQL 16 instance in Singapore. [Public sign-in page](https://societyledger-csci3100.onrender.com/login) · [Health check](https://societyledger-csci3100.onrender.com/up).
 
 [Deploy the Render Blueprint](https://render.com/deploy?repo=https://github.com/zongshi26600/csci3100-societyledger). The checked-in [Blueprint](render.yaml) provisions a free Ruby web service and a private-network PostgreSQL instance. It generates `SECRET_KEY_BASE`, injects `DATABASE_URL`, migrates and idempotently seeds at startup, and listens on the assigned `PORT`. On another Rails host, supply those secrets, set `RAILS_ENV=production`, terminate HTTPS at the proxy, and use the same build and start commands. Confirm that the public sign-in page, both societies and the health endpoint work after deployment.
 
