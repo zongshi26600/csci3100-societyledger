@@ -1,62 +1,92 @@
 # SocietyLedger
 
-A multi-tenant expense-claim service for student societies, proposed for **CSCI3100 Fall 2026, Option C**.
+CSCI3100 Fall 2026 · Option C, student society expense claims · Solo project by **LIN HAOPENG**.
 
-**Course demonstration only.** Use fictional amounts, synthetic accounts and sample receipts. No real reimbursements, payments or CUHK-system integration.
+A member files an expense with a fictional receipt. A society officer can approve it against the available budget or return it with a reason. A returned claim goes through an explicit revision and resubmission step. All amounts are simulated Hong Kong dollars. Use the supplied demonstration accounts and fictional data only.
 
-## Current status
+[Watch or download the narrated demonstration](docs/SocietyLedger-demo.mp4) · [CI for the grading snapshot](https://github.com/zongshi26600/csci3100-societyledger/actions/workflows/ci.yml?query=branch%3Agrading-v1+event%3Apush)
 
-Proposal-stage repository, maintained as a solo course project. The application, automated tests and cloud deployment have not been implemented yet.
+## Try the workflow
 
-## Target users and roles
+All four **synthetic** accounts use the published demo password `SocietyDemo26!`.
 
-- **Member:** submit claims, track personal claims and revise rejected claims.
-- **Officer:** review claims and view the simulated budget within the officer's society.
+| Society | Member | Officer |
+| --- | --- | --- |
+| Fern Society | `fern.member@example.test` (Rowan) | `fern.officer@example.test` (Alex) |
+| Orbit Film Club | `orbit.member@example.test` (Robin) | `orbit.officer@example.test` (Sam) |
 
-Roles are assigned through society memberships. Each society's private records and administrative permissions remain separate. Demo data will include at least two fictional societies and accounts for both roles.
+1. Sign in as Rowan, select **New claim** and enter a positive amount, a description and a sample receipt. The personal register now shows the submitted expense.
+2. Sign in as Alex, open the claim, enter a rejection reason and select **Reject claim**. As Rowan, open the claim, choose **Revise claim**, save a corrected amount, then **Resubmit claim**.
+3. As Alex, approve the corrected expense. Compare the available budget before and after. Open the approved claim to see its final debit, or search the register by description and status.
+4. As Alex, try approving the seeded **Nursery visit fare**, Alex’s own expense. The page explains the refusal. Switch to the Orbit membership using the workspace selector. Alex has member permissions there. Sam can see the Orbit officer queue and its separate budget.
 
-## Planned workflow and acceptance criteria
+The first seed leaves HK$ 2,328.00 available in Fern and HK$ 1,782.00 in Orbit after one sample approval in each society. Returning users may see different balances because the service retains decisions.
 
-1. **Submit:** a positive amount, description and sample receipt create a submitted claim in the member's society. Invalid input is rejected without saving.
-2. **Review:** an authorized society officer may approve or reject a claim. Self-approval and approval beyond the available budget are rejected without changing data. Approval deducts the amount once; rejection records a reason.
-3. **Revise:** only the claimant may revise a rejected claim and resubmit it. Approved claims cannot be edited.
-4. **Track:** members see their own claims; officers see their society's queue and budget. Provide status filters and description search.
+## Run locally
 
-Every action must enforce authorization on the server, including direct URL and request access.
+Use Ruby **3.4.8**, Bundler **2.6.9**, Rails **8.1.4.1** and PostgreSQL **16** (tested on **16.16**). The lockfile includes Linux x86-64 and Windows x64. On Linux, install a C build toolchain and the Ruby build prerequisites. On Windows, use RubyInstaller **with Devkit**. From a checkout of this repository:
 
-## Proposed design
+```sh
+gem install bundler -v 2.6.9
+bundle install
+```
 
-- Ruby 3.4, Ruby on Rails 8.1 and PostgreSQL; exact patch versions will be pinned during implementation.
-- Main entities: users, societies, memberships, claims and budget entries.
-- Claim states: submitted, approved, rejected and revised.
-- Store money as integer cents.
-- Commit approval, budget deduction and the approval entry in one database transaction.
-- Use row locks to prevent concurrent overspending and a unique claim reference to prevent duplicate approval deductions.
+Start a local PostgreSQL server and use a database role allowed to create the two development/test databases. For example, with Docker:
 
-## Testing and deployment plan
+```sh
+docker run --name societyledger-pg -d -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_USER=ledger -e POSTGRES_PASSWORD=local-demo-only postgres:16.16
+export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=ledger PGPASSWORD=local-demo-only
+```
 
-- RSpec unit/request tests and Cucumber acceptance tests.
-- BDD scenarios and TDD red-green-refactor iterations.
-- Test validation, invalid state transitions, self-approval, insufficient funds, repeated/concurrent approvals, permissions and organization isolation.
-- Target at least 80% application-code line coverage with SimpleCov.
-- Run both test suites through GitHub Actions on pushes and pull requests.
-- Deploy a separate cloud-hosted Rails application with persistent PostgreSQL, HTTPS and environment-based secrets.
+In PowerShell, put the Docker command on one line and set the same four variables with `$env:PGHOST = '127.0.0.1'`, `$env:PGPORT = '5432'`, `$env:PGUSER = 'ledger'`, and `$env:PGPASSWORD = 'local-demo-only'`. With an existing PostgreSQL installation, substitute its connection settings. Wait for PostgreSQL to accept connections before proceeding.
 
-Setup, database seeding, run/test/coverage commands, the deployed URL, demo accounts, CI evidence and known limitations will be documented once implemented.
+```sh
+bundle exec ruby bin/rails db:create db:migrate db:seed
+bundle exec ruby bin/rails server
+```
 
-## Work plan
+Open [the local application](http://localhost:3000). Re-running `db:seed` preserves revised descriptions, review decisions and balances. To resume the same Docker database after a restart, run `docker start societyledger-pg`.
 
-| Dates (2026) | Planned outcome |
+## Permissions and accounting
+
+- Each membership links one user to one society and role. Every claim belongs to its claimant’s membership. The server finds each requested claim or receipt through the active membership’s visible records. Only memberships owned by the signed-in user appear in the workspace switcher.
+- Submitted claims can be approved or rejected. Rejection needs a reason. The owner alone may revise a rejected claim and resubmit the revision. Approved claims are final. Members can review their own submission history. Only officers can review a society queue or see its budget.
+- Amounts are stored as integer cents. Approval locks the society budget row, locks and reloads the claim, then checks its current state and the available balance. The balance update, unique per-claim debit and status change commit together. Competing requests acquire locks in the same order.
+- The sample receipt library contains three fictional categories. A private receipt view displays the category, claim reference, description and recorded amount. The service accepts only built-in receipt samples.
+
+## Tests and development evidence
+
+With the same PostgreSQL settings, run the full check in a fresh checkout:
+
+```sh
+bundle exec ruby bin/check
+```
+
+The command prepares `society_ledger_test`, runs RSpec and Cucumber, merges their separate SimpleCov results and enforces an **80% line coverage** threshold. Use a dedicated test database. Leave `DATABASE_URL` unset for local tests so Active Record uses the named test database. To rerun the individual suites after preparation, use `bundle exec rspec` and `bundle exec cucumber`.
+
+| Check | Measured result |
 | --- | --- |
-| Oct 17-30 | Schema, accounts, permissions, demo seeds, CI and initial deployment |
-| Oct 31-Nov 13 | Submission, review, revision, search and filters |
-| Nov 14-27 | Transactional safeguards, failure/isolation tests and coverage |
-| Nov 28-Dec 11 | Usability fixes, reproducibility checks, documentation and demonstration video |
+| RSpec model and HTTP request examples | 16 passed |
+| Cucumber acceptance scenarios | 3 passed, 29 steps |
+| Combined Ruby application line coverage | 160 of 160 lines (100.00%) |
 
-Final submission deadline: **December 11, 2026, 23:59 Hong Kong time**.
+The coverage denominator includes all Ruby files under `app/models`, `app/controllers` and `app/helpers`. Templates, configuration, seeds and tests are outside the percentage. The acceptance tests follow rendered forms and links. Two PostgreSQL concurrency tests use independent database connections and synchronize competing reviewers. They cover retries on one claim and two claims competing for the same budget. Request tests cover direct access to other users’ records and receipts, disallowed state changes, privilege changes across societies, and search/filter behavior.
 
-## AI and reused-material acknowledgement
+Open `coverage/combined/index.html` for the local line report. GitHub Actions runs the same command on Linux against PostgreSQL for pushes and pull requests and uploads the combined report. [Verified Linux run for the application and tests](https://github.com/zongshi26600/csci3100-societyledger/actions/runs/48427485897).
 
-ChatGPT/Codex assisted with initial project planning, acceptance criteria, proposal drafting and repository documentation. This acknowledgement will be updated to reflect subsequent assistance and any permitted reused material. The project author remains responsible for correctness, tests and originality.
+**One TDD iteration.** The officer story requires a clear refusal if an expense exceeds the remaining budget. A failing example attempted a HK$ 100.01 approval against HK$ 100.00 and expected a domain error, a submitted claim, the original balance and no debit. The first implementation raised a generic balance validation error. Adding an explicit funds check inside the locked transaction made the example pass. Transactional rejection, rollback and competing approval cases now run alongside it. [Failing revision](https://github.com/zongshi26600/csci3100-societyledger/commit/0646448) · [Budget guard and acceptance implementation](https://github.com/zongshi26600/csci3100-societyledger/commit/5ec8937) · [Executable user stories](features/expense_claims.feature).
 
-The submitted proposal contains private student-identification details and is intentionally not committed to this public repository. No application code from another project is included in this initial repository.
+## Cloud deployment
+
+Cloud publication is pending. The production configuration has been smoke-tested locally with an independent PostgreSQL database, an HTTPS request to the sign-in page and a successful `/up` health check.
+
+[Deploy the Render Blueprint](https://render.com/deploy?repo=https://github.com/zongshi26600/csci3100-societyledger). The checked-in [Blueprint](render.yaml) provisions a free Ruby web service and a private-network PostgreSQL instance. It generates `SECRET_KEY_BASE`, injects `DATABASE_URL`, migrates and idempotently seeds at startup, and listens on the assigned `PORT`. On another Rails host, supply those secrets, set `RAILS_ENV=production`, terminate HTTPS at the proxy, and use the same build and start commands. Confirm that the public sign-in page, both societies and the health endpoint work after deployment.
+
+Render free web services sleep after inactivity. Its free PostgreSQL instances expire 30 days after creation. The database must remain available through grading. [Render free-service limits](https://render.com/docs/free).
+
+## Scope and acknowledgements
+
+This is a course demonstration. The four published accounts share a mutable dataset. New user registration, recovery, uploads, transfers of money and university integrations are outside the scope.
+
+OpenAI ChatGPT/Codex assisted with proposal planning, acceptance criteria, implementation, test design, debugging, CI, documentation and assembling the video. The video uses pages captured during an actual Rails/Capybara workflow, with captions and synthetic English narration. The application uses Rails, Active Record, PostgreSQL, Puma, bcrypt, RSpec, Cucumber, Capybara and SimpleCov under their respective licences. GitHub Actions uses the public checkout, Ruby setup and artifact upload actions. The workflow, interface, sample records and project-specific tests were authored for this project. The solo student is responsible for verifying the submission.
