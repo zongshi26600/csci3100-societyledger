@@ -1,0 +1,28 @@
+<% content_for :title, "Claim register" %>
+<div class="workspace"><span class="eyebrow"><%= current_membership.society.name %> / <%= current_membership.role %> workspace</span>
+<% if current_user.memberships.size > 1 %>
+  <%= form_with url: workspace_path, method: :patch, class: "switch" do |f| %>
+    <%= f.collection_select :membership_id, current_user.memberships.includes(:society).order(:id), :id, ->(m) { "#{m.society.name} · #{m.role}" }, { selected: current_membership.id }, aria: { label: "Society membership" } %>
+    <%= f.submit "Switch", class: "quiet" %>
+  <% end %>
+<% end %></div>
+<div class="headline"><div><h1><%= current_membership.officer? ? "Society register" : "My claims" %></h1>
+  <p class="muted"><%= current_membership.officer? ? "Review expenses and track your society’s available funds." : "Track expenses you have submitted to your society." %></p></div>
+  <%= link_to "+ New claim", new_claim_path, class: "button" %></div>
+<div class="metrics">
+  <% if current_membership.officer? %><div class="metric balance"><span>Available budget</span><strong><%= money(current_membership.society.balance_cents) %></strong></div><% end %>
+  <div class="metric"><span>Awaiting review</span><strong><%= @counts.fetch("submitted", 0) %></strong></div>
+  <div class="metric"><span>Returned for revision</span><strong><%= @counts.fetch("rejected", 0) %></strong></div>
+  <div class="metric"><span>Approved claims</span><strong><%= @counts.fetch("approved", 0) %></strong></div>
+</div>
+<section class="register"><div class="toolbar"><h2>Claim register</h2>
+  <%= form_with url: claims_path, method: :get, class: "filters" do |f| %>
+    <%= f.search_field :q, value: params[:q], placeholder: "Search descriptions", aria: { label: "Search descriptions" } %>
+    <%= f.select :status, [["All statuses", ""]] + Claim::STATES.map { |s| [s.capitalize, s] }, { selected: params[:status] }, aria: { label: "Status" } %>
+    <%= f.submit "Filter", class: "secondary" %><% if params[:q].present? || params[:status].present? %><%= link_to "Clear", claims_path %><% end %>
+  <% end %></div>
+  <% if @claims.any? %><div class="table-scroll"><table><thead><tr><th>Expense</th><th>Claimant</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>
+    <% @claims.each do |claim| %><tr><td><%= link_to claim.description, claim %><small><%= reference(claim) %> · <%= claim.created_at.strftime("%d %b %Y") %></small></td>
+      <td><%= claim.membership.user.name %></td><td><%= render "status", claim: claim %></td><td class="num"><%= money(claim.amount_cents) %></td></tr><% end %>
+  </tbody></table></div><% else %><p class="empty">No claims match this view.</p><% end %>
+</section>

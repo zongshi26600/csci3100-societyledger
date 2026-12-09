@@ -1,0 +1,18 @@
+<% content_for :title, "Sign in" %>
+<div class="login-grid">
+  <section class="login-story"><p class="eyebrow">Society expense register</p>
+    <h1>One place for<br>society expenses.</h1>
+    <p>Submit a claim, follow its review and keep a shared record of your society’s spending.</p>
+    <div class="paper"><span class="eyebrow">Sample expense</span><div class="paper-title">Plant exchange posters</div>
+      <div class="perforation"></div><div class="split"><span>Print studio</span><b>HK$ 48.00</b></div></div>
+  </section>
+  <section class="panel"><h2>Sign in</h2>
+    <%= form_with url: login_path, class: "stack" do |f| %>
+      <%= f.label :email, "Email address" %><%= f.email_field :email, required: true, autocomplete: "username" %>
+      <%= f.label :password %><%= f.password_field :password, required: true, autocomplete: "current-password" %>
+      <%= f.submit "Sign in", class: "button" %>
+    <% end %>
+    <details><summary>Demo accounts</summary><p>Use any address below with <code>SocietyDemo26!</code>.</p>
+      <ul class="demo-list"><% %w[fern.member fern.officer orbit.member orbit.officer].each do |name| %><li><code><%= name %>@example.test</code></li><% end %></ul></details>
+  </section>
+</div>

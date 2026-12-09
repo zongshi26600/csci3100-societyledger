@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title><%= content_for?(:title) ? yield(:title) + " · " : "" %>SocietyLedger</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <%= csrf_meta_tags %>
+  <link rel="stylesheet" href="/ledger.css">
+</head>
+<body>
+<header class="mast"><div class="wrap mast-inner">
+  <%= link_to root_path, class: "brand" do %><span class="mark" aria-hidden="true"></span>SocietyLedger<% end %>
+  <% if current_membership %>
+    <div class="account"><span><b><%= current_user.name %></b> · <%= current_membership.role.capitalize %></span>
+      <%= button_to "Sign out", logout_path, method: :delete, class: "quiet" %></div>
+  <% end %>
+</div></header>
+<main class="wrap">
+  <% flash.each do |key, msg| %><p role="<%= key == 'alert' ? 'alert' : 'status' %>" class="flash <%= key %>"><%= msg %></p><% end %>
+  <%= yield %>
+</main>
+<footer class="wrap"><span>SocietyLedger</span>Course demonstration · Fictional expenses in HKD</footer>
+</body>
+</html>

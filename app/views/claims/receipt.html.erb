@@ -1,0 +1,5 @@
+<% content_for :title, "Sample receipt" %><%= link_to "← Claim details", @claim, class: "back" %>
+<section class="receipt-page paper"><p class="eyebrow">Fictional sample receipt</p><h1><%= Claim::RECEIPTS.fetch(@claim.receipt_key).first %></h1>
+<p><%= Claim::RECEIPTS.fetch(@claim.receipt_key).last %></p><div class="perforation"></div>
+<dl><dt>Claim reference</dt><dd><%= reference(@claim) %></dd><dt>Expense</dt><dd><%= @claim.description %></dd>
+<dt>Society</dt><dd><%= current_membership.society.name %></dd><dt>Recorded amount</dt><dd class="amount"><%= money(@claim.amount_cents) %></dd></dl></section>

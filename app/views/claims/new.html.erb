@@ -1,0 +1,3 @@
+<% content_for :title, "New claim" %><%= link_to "← Claim register", claims_path, class: "back" %>
+<div class="narrow"><p class="eyebrow"><%= current_membership.society.name %></p><h1>New claim</h1>
+<section class="panel"><%= render "form" %></section></div>

@@ -1,0 +1,8 @@
+<% if @claim.errors.any? %><div role="alert" class="flash alert"><%= @claim.errors.full_messages.to_sentence %></div><% end %>
+<%= form_with model: @claim, class: "stack" do |f| %>
+  <%= f.label :description, "Expense description" %><%= f.text_field :description, required: true, maxlength: 160, placeholder: "e.g. Workshop materials" %>
+  <%= f.label :amount, "Amount (HKD)" %><%= f.text_field :amount, required: true, inputmode: "decimal", placeholder: "0.00" %>
+  <%= f.label :receipt_key, "Sample receipt" %><%= f.select :receipt_key, Claim::RECEIPTS.map { |key, (name, detail)| ["#{name} — #{detail}", key] }, { include_blank: "Select a sample receipt" }, required: true %>
+  <p class="hint">Choose a fictional receipt from the library for this expense.</p>
+  <div class="actions"><%= f.submit(@claim.persisted? ? "Save revision" : "Submit claim", class: "button") %><%= link_to "Cancel", (@claim.persisted? ? claim_path(@claim) : claims_path) %></div>
+<% end %>

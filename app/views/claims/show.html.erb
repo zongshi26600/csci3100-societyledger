@@ -1,0 +1,21 @@
+<% content_for :title, reference(@claim) %><%= link_to "← Claim register", claims_path, class: "back" %>
+<div class="headline"><div><p class="eyebrow"><%= current_membership.society.name %> / <%= reference(@claim) %></p><h1 class="expense-title"><%= @claim.description %></h1></div><%= render "status", claim: @claim %></div>
+<div class="detail-grid"><section class="panel"><h2>Expense details</h2>
+<dl><dt>Amount claimed</dt><dd class="amount"><%= money(@claim.amount_cents) %></dd>
+<dt>Claimant</dt><dd><%= @claim.membership.user.name %></dd>
+<dt>Sample receipt</dt><dd><%= link_to "View receipt · #{Claim::RECEIPTS.fetch(@claim.receipt_key).first}", receipt_claim_path(@claim) %></dd>
+<% if @claim.reviewer %><dt>Reviewed by</dt><dd><%= @claim.reviewer.user.name %></dd><% end %>
+<% if @claim.rejection_reason %><dt>Reviewer’s note</dt><dd><%= @claim.rejection_reason %></dd><% end %>
+</dl></section>
+<section class="panel"><h2>Review</h2>
+<% if @claim.status == "submitted" && current_membership.officer? %>
+  <p>Approval deducts <b><%= money(@claim.amount_cents) %></b> from the available budget of <b><%= money(current_membership.society.balance_cents) %></b>.</p>
+  <%= button_to "Approve claim", approve_claim_path(@claim), class: "button" %><hr>
+  <%= form_with url: reject_claim_path(@claim), class: "stack" do |f| %><%= f.label :reason, "Rejection reason" %><%= f.text_area :reason, maxlength: 300, required: true, rows: 2 %><%= f.submit "Reject claim", class: "secondary" %><% end %>
+<% elsif @claim.status == "rejected" && current_membership == @claim.membership %>
+  <p>Update the claim using the reviewer’s note, then resubmit it for review.</p><%= link_to "Revise claim", edit_claim_path(@claim), class: "button" %>
+<% elsif @claim.status == "revised" && current_membership == @claim.membership %>
+  <p>Your correction is saved. Send it to the society officers for another review.</p><%= button_to "Resubmit claim", resubmit_claim_path(@claim), class: "button" %>
+<% elsif @claim.status == "approved" %><p>This claim is final. A single budget entry of <b><%= money(@claim.budget_entry.amount_cents) %></b> was recorded.</p>
+<% else %><p><%= @claim.status == "submitted" ? "Waiting for a society officer to review this claim." : "Waiting for the claimant to complete the revision." %></p><% end %>
+</section></div>
