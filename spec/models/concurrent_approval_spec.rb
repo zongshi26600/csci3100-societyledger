@@ -11,7 +11,7 @@ RSpec.describe "Concurrent PostgreSQL approvals" do
     claims = society.claims.pluck(:id)
     BudgetEntry.where(claim_id: claims).delete_all
     Claim.where(id: claims).delete_all
-    society.memberships.delete_all
+    Membership.where(society: society).delete_all
     User.where(id: owners).delete_all
     society.destroy!
   end
